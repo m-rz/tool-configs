@@ -81,9 +81,8 @@ node from `/dev/dri/by-path`. `MOZ_DISABLE_RDD_SANDBOX=1` disables Firefox's
 media decoder sandbox for this launch.
 
 This worked on Bluefin with Firefox 162, NVIDIA driver 620.85.02, and an RTX
-A3000 Laptop GPU. To verify decoding, play a video and run
-`nvidia-smi dmon -s u` in a second terminal. The `dec` column should show
-nonzero activity during playback.
+A3000 Laptop GPU. See [Verify hardware decoding](#verify-hardware-decoding)
+to check decoder activity during playback.
 
 ---
 
@@ -180,8 +179,45 @@ To run Firefox with the required environment variables, use:
 firefox
 ```
 
-This will launch Firefox with hardware acceleration enabled.
+## Verify hardware decoding
 
-Check out a test video on YouTube to verify that hardware acceleration is working correctly:
+Quit Firefox completely before switching launch commands. When comparing GPUs,
+play the same video at the same resolution and frame rate. In YouTube's
+**Stats for nerds**, check that both runs use the same codec and compare the
+dropped-frame counts.
+
+### Intel
+
+Launch Firefox directly to bypass the NVIDIA wrapper.
+
+```bash
+"$HOME/.local/opt/firefox/firefox"
+```
+
+While the video plays, run this in another terminal. `intel_gpu_top` is part of
+`intel-gpu-tools`.
+
+```bash
+sudo intel_gpu_top
+```
+
+Watch the **Video** engine. Activity should rise during playback and drop when
+you pause. Close other videos first so the activity is easier to attribute to
+the test.
+
+### NVIDIA
+
+Launch Firefox with the NVIDIA wrapper or the XWayland fallback above. While
+the video plays, run this in another terminal.
+
+```bash
+nvidia-smi dmon -s u
+```
+
+Watch the `dec` column for the NVIDIA GPU. Nonzero activity that tracks playback
+confirms hardware decoding. The `sm` column reports GPU compute activity.
+
+Test videos on YouTube
+
 - https://www.youtube.com/watch?v=aqz-KE-bpKQ
 - https://www.youtube.com/watch?v=xNlQFJtBPM0
