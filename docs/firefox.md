@@ -61,6 +61,30 @@ EOF
 chmod +x ~/.local/bin/firefox-env
 ```
 
+### XWayland fallback for NVIDIA decoding
+
+If the native Wayland wrapper crashes or opens a black window, quit Firefox
+completely and run this command from your desktop terminal:
+
+```bash
+MOZ_ENABLE_WAYLAND=0 GDK_BACKEND=x11 MOZ_X11_EGL=1 \
+__NV_PRIME_RENDER_OFFLOAD=1 \
+MOZ_DRM_DEVICE=/dev/dri/by-path/pci-0000:01:00.0-render \
+LIBVA_DRIVER_NAME=nvidia NVD_BACKEND=direct \
+MOZ_DISABLE_RDD_SANDBOX=1 \
+"$HOME/.local/opt/firefox/firefox"
+```
+
+This command runs Firefox through XWayland with NVIDIA PRIME render offload
+and the NVIDIA VA-API decoder. For a different machine, use the NVIDIA render
+node from `/dev/dri/by-path`. `MOZ_DISABLE_RDD_SANDBOX=1` disables Firefox's
+media decoder sandbox for this launch.
+
+This worked on Bluefin with Firefox 162, NVIDIA driver 620.85.02, and an RTX
+A3000 Laptop GPU. To verify decoding, play a video and run
+`nvidia-smi dmon -s u` in a second terminal. The `dec` column should show
+nonzero activity during playback.
+
 ---
 
 ## Symlink Wrapper Script as `firefox`
